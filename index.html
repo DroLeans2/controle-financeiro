@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Financeiro Doméstico</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Ícones SVG
+        const PlusCircle = ({ size = 24, className = "" }) => (
+          <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="16"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+        );
+
+        const Edit2 = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+          </svg>
+        );
+
+        const Trash2 = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        );
+
+        const FileText = ({ size = 24, className = "" }) => (
+          <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        );
+
+        const Calendar = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        );
+
+        const DollarSign = ({ size = 24, className = "" }) => (
+          <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="12" y1="1" x2="12" y2="23"/>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        );
+
+        const Upload = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        );
+
+        const X = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        );
+
+        const Search = ({ size = 24, className = "" }) => (
+          <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.35-4.35"/>
+          </svg>
+        );
+
+        const ChevronLeft = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        );
+
+        const ChevronRight = ({ size = 24 }) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        );
+
+        const ControleFinanceiro = () => {
+          const [contas, setContas] = useState([]);
+          const [mesAtual, setMesAtual] = useState(new Date());
+          const [mostrarModal, setMostrarModal] = useState(false);
+          const [contaEditando, setContaEditando] = useState(null);
+          const [filtro, setFiltro] = useState('');
+          const [formData, setFormData] = useState({
+            descricao: '',
+            valor: '',
+            vencimento: '',
+            categoria: 'alimentacao',
+            status: 'pendente',
+            observacoes: '',
+            anexos: []
+          });
+
+          const categorias = [
+            { valor: 'alimentacao', label: 'Alimentação', cor: 'bg-green-100 text-green-800' },
+            { valor: 'moradia', label: 'Moradia', cor: 'bg-blue-100 text-blue-800' },
+            { valor: 'transporte', label: 'Transporte', cor: 'bg-yellow-100 text-yellow-800' },
+            { valor: 'saude', label: 'Saúde', cor: 'bg-red-100 text-red-800' },
+            { valor: 'educacao', label: 'Educação', cor: 'bg-purple-100 text-purple-800' },
+            { valor: 'lazer', label: 'Lazer', cor: 'bg-pink-100 text-pink-800' },
+            { valor: 'outros', label: 'Outros', cor: 'bg-gray-100 text-gray-800' }
+          ];
+
+          useEffect(() => {
+            carregarDados();
+          }, []);
+
+          useEffect(() => {
+            salvarDados();
+          }, [contas]);
+
+          const carregarDados = async () => {
+            try {
+              const resultado = await window.storage.get('contas-financeiras', true);
+              if (resultado && resultado.value) {
+                setContas(JSON.parse(resultado.value));
+              }
+            } catch (error) {
+              console.log('Primeira utilização');
+            }
+          };
+
+          const salvarDados = async () => {
+            if (contas.length >= 0) {
+              try {
+                await window.storage.set('contas-financeiras', JSON.stringify(contas), true);
+              } catch (error) {
+                console.error('Erro ao salvar:', error);
+              }
+            }
+          };
+
+          const formatarMoeda = (valor) => {
+            return new Intl.NumberFormat('pt-BR', {
+              style: 'currency',
+              currency: 'BRL'
+            }).format(valor);
+          };
+
+          const formatarData = (data) => {
+            return new Date(data + 'T00:00:00').toLocaleDateString('pt-BR');
+          };
+
+          const getMesAnoString = (data) => {
+            return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+          };
+
+          const mudarMes = (direcao) => {
+            const novaData = new Date(mesAtual);
+            novaData.setMonth(novaData.getMonth() + direcao);
+            setMesAtual(novaData);
+          };
+
+          const contasFiltradas = contas.filter(conta => {
+            const dataConta = new Date(conta.vencimento + 'T00:00:00');
+            const mesmomes = dataConta.getMonth() === mesAtual.getMonth() &&
+                             dataConta.getFullYear() === mesAtual.getFullYear();
+            const passaFiltro = conta.descricao.toLowerCase().includes(filtro.toLowerCase()) ||
+                                conta.categoria.toLowerCase().includes(filtro.toLowerCase());
+            return mesmomes && passaFiltro;
+          });
+
+          const totalMes = contasFiltradas.reduce((sum, conta) => sum + parseFloat(conta.valor), 0);
+          const totalPago = contasFiltradas.filter(c => c.status === 'pago').reduce((sum, c) => sum + parseFloat(c.valor), 0);
+          const totalPendente = contasFiltradas.filter(c => c.status === 'pendente').reduce((sum, c) => sum + parseFloat(c.valor), 0);
+
+          const abrirModal = (conta = null) => {
+            if (conta) {
+              setContaEditando(conta);
+              setFormData(conta);
+            } else {
+              setContaEditando(null);
+              const ano = mesAtual.getFullYear();
+              const mes = String(mesAtual.getMonth() + 1).padStart(2, '0');
+              setFormData({
+                descricao: '',
+                valor: '',
+                vencimento: `${ano}-${mes}-01`,
+                categoria: 'alimentacao',
+                status: 'pendente',
+                observacoes: '',
+                anexos: []
+              });
+            }
+            setMostrarModal(true);
+          };
+
+          const fecharModal = () => {
+            setMostrarModal(false);
+            setContaEditando(null);
+          };
+
+          const handleInputChange = (e) => {
+            const { name, value } = e.target;
+            setFormData(prev => ({ ...prev, [name]: value }));
+          };
+
+          const handleFileUpload = (e) => {
+            const files = Array.from(e.target.files);
+            const novosAnexos = files.map(file => ({
+              nome: file.name,
+              tipo: file.type,
+              tamanho: file.size,
+              dataUpload: new Date().toISOString()
+            }));
+            setFormData(prev => ({
+              ...prev,
+              anexos: [...prev.anexos, ...novosAnexos]
+            }));
+          };
+
+          const removerAnexo = (index) => {
+            setFormData(prev => ({
+              ...prev,
+              anexos: prev.anexos.filter((_, i) => i !== index)
+            }));
+          };
+
+          const salvarConta = () => {
+            if (!formData.descricao || !formData.valor || !formData.vencimento) {
+              alert('Preencha todos os campos obrigatórios');
+              return;
+            }
+
+            if (contaEditando) {
+              setContas(contas.map(c => c.id === contaEditando.id ? { ...formData, id: c.id } : c));
+            } else {
+              setContas([...contas, { ...formData, id: Date.now() }]);
+            }
+            fecharModal();
+          };
+
+          const excluirConta = (id) => {
+            if (confirm('Tem certeza que deseja excluir esta conta?')) {
+              setContas(contas.filter(c => c.id !== id));
+            }
+          };
+
+          const getCorCategoria = (categoria) => {
+            return categorias.find(c => c.valor === categoria)?.cor || 'bg-gray-100 text-gray-800';
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+              <div className="max-w-7xl mx-auto">
+                <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-2">
+                      <DollarSign className="text-indigo-600" />
+                      Controle Financeiro Doméstico
+                    </h1>
+                    <button
+                      onClick={() => abrirModal()}
+                      className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-indigo-700 transition"
+                    >
+                      <PlusCircle size={20} />
+                      Nova Conta
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between mb-4">
+                    <button onClick={() => mudarMes(-1)} className="p-2 hover:bg-gray-100 rounded-lg transition">
+                      <ChevronLeft />
+                    </button>
+                    <h2 className="text-2xl font-semibold text-gray-700 capitalize flex items-center gap-2">
+                      <Calendar size={24} />
+                      {getMesAnoString(mesAtual)}
+                    </h2>
+                    <button onClick={() => mudarMes(1)} className="p-2 hover:bg-gray-100 rounded-lg transition">
+                      <ChevronRight />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                      <p className="text-sm text-blue-600 font-semibold">Total do Mês</p>
+                      <p className="text-2xl font-bold text-blue-700">{formatarMoeda(totalMes)}</p>
+                    </div>
+                    <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                      <p className="text-sm text-green-600 font-semibold">Pago</p>
+                      <p className="text-2xl font-bold text-green-700">{formatarMoeda(totalPago)}</p>
+                    </div>
+                    <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+                      <p className="text-sm text-red-600 font-semibold">Pendente</p>
+                      <p className="text-2xl font-bold text-red-700">{formatarMoeda(totalPendente)}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 relative">
+                    <Search className="absolute left-3 top-3 text-gray-400" size={20} />
+                    <input
+                      type="text"
+                      placeholder="Buscar contas..."
+                      value={filtro}
+                      onChange={(e) => setFiltro(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {contasFiltradas.length === 0 ? (
+                    <div className="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+                      Nenhuma conta cadastrada para este mês
+                    </div>
+                  ) : (
+                    contasFiltradas.map(conta => (
+                      <div key={conta.id} className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+                        <div className="flex items-start justify-between flex-wrap gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-3 mb-2 flex-wrap">
+                              <h3 className="text-xl font-semibold text-gray-800">{conta.descricao}</h3>
+                              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getCorCategoria(conta.categoria)}`}>
+                                {categorias.find(c => c.valor === conta.categoria)?.label}
+                              </span>
+                              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                conta.status === 'pago' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                              }`}>
+                                {conta.status === 'pago' ? 'Pago' : 'Pendente'}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600 mb-2">
+                              <p className="flex items-center gap-2">
+                                <DollarSign size={16} />
+                                <span className="font-semibold text-lg text-gray-800">{formatarMoeda(conta.valor)}</span>
+                              </p>
+                              <p className="flex items-center gap-2">
+                                <Calendar size={16} />
+                                Vencimento: {formatarData(conta.vencimento)}
+                              </p>
+                            </div>
+                            {conta.observacoes && (
+                              <p className="text-sm text-gray-600 mb-2">
+                                <strong>Obs:</strong> {conta.observacoes}
+                              </p>
+                            )}
+                            {conta.anexos.length > 0 && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <FileText size={16} className="text-gray-500" />
+                                {conta.anexos.map((anexo, idx) => (
+                                  <span key={idx} className="text-xs bg-gray-100 px-2 py-1 rounded">
+                                    {anexo.nome}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => abrirModal(conta)}
+                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                            >
+                              <Edit2 size={20} />
+                            </button>
+                            <button
+                              onClick={() => excluirConta(conta.id)}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
+                            >
+                              <Trash2 size={20} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {mostrarModal && (
+                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                      <div className="p-6">
+                        <div className="flex items-center justify-between mb-6">
+                          <h2 className="text-2xl font-bold text-gray-800">
+                            {contaEditando ? 'Editar Conta' : 'Nova Conta'}
+                          </h2>
+                          <button onClick={fecharModal} className="p-2 hover:bg-gray-100 rounded-lg">
+                            <X size={24} />
+                          </button>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                              Descrição *
+                            </label>
+                            <input
+                              type="text"
+                              name="descricao"
+                              value={formData.descricao}
+                              onChange={handleInputChange}
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              placeholder="Ex: Conta de luz"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                Valor *
+                              </label>
+                              <input
+                                type="number"
+                                name="valor"
+                                value={formData.valor}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                placeholder="0.00"
+                                step="0.01"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                Vencimento *
+                              </label>
+                              <input
+                                type="date"
+                                name="vencimento"
+                                value={formData.vencimento}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                Categoria
+                              </label>
+                              <select
+                                name="categoria"
+                                value={formData.categoria}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              >
+                                {categorias.map(cat => (
+                                  <option key={cat.valor} value={cat.valor}>{cat.label}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                Status
+                              </label>
+                              <select
+                                name="status"
+                                value={formData.status}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              >
+                                <option value="pendente">Pendente</option>
+                                <option value="pago">Pago</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                              Observações
+                            </label>
+                            <textarea
+                              name="observacoes"
+                              value={formData.observacoes}
+                              onChange={handleInputChange}
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              rows="3"
+                              placeholder="Informações adicionais..."
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                              Anexos (comprovantes)
+                            </label>
+                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                              <input
+                                type="file"
+                                onChange={handleFileUpload}
+                                multiple
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                className="hidden"
+                                id="file-upload"
+                              />
+                              <label
+                                htmlFor="file-upload"
+                                className="flex flex-col items-center cursor-pointer"
+                              >
+                                <Upload size={32} />
+                                <span className="text-sm text-gray-600">
+                                  Clique para adicionar arquivos
+                                </span>
+                                <span className="text-xs text-gray-400 mt-1">
+                                  PDF, JPG, PNG
+                                </span>
+                              </label>
+                            </div>
+                            {formData.anexos.length > 0 && (
+                              <div className="mt-3 space-y-2">
+                                {formData.anexos.map((anexo, idx) => (
+                                  <div key={idx} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                                    <span className="text-sm text-gray-700">{anexo.nome}</span>
+                                    <button
+                                      onClick={() => removerAnexo(idx)}
+                                      className="text-red-600 hover:bg-red-50 p-1 rounded"
+                                    >
+                                      <X size={16} />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col md:flex-row gap-3 mt-6">
+                          <button
+                            onClick={salvarConta}
+                            className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
+                          >
+                            {contaEditando ? 'Salvar Alterações' : 'Cadastrar Conta'}
+                          </button>
+                          <button
+                            onClick={fecharModal}
+                            className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ControleFinanceiro />);
+    </script>
+</body>
+</html>
